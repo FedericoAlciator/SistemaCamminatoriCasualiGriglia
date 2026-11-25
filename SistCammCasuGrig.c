@@ -2,14 +2,16 @@
 #include<stdio.h>
 #include<math.h>
 
-#define DIMX 10
-#define DIMY 5
-#define SWEEP 10000
+#define DIMX 100
+#define DIMY 100
+#define SWEEP  100000
 
 #define STRIDE 1000
+#define STAMPAGRIGLIE 0
 
-void inizializza_griglia(int griglia[DIMX][DIMY])
+long int inizializza_griglia(int griglia[DIMX][DIMY])
 {
+  long int N=0;
   for(int j=0; j<DIMY; j++)
     {
       for(int i=0; i<DIMX; i++)
@@ -19,8 +21,10 @@ void inizializza_griglia(int griglia[DIMX][DIMY])
 	    {
 	      griglia[i][j]=0;
 	    }
+	  N +=griglia[i][j];
 	}
     }
+  return N;
 }
 
 
@@ -100,18 +104,40 @@ void sovrascrivi_griglia(int griglia[DIMX][DIMY], int griglia_parziale[DIMX][DIM
     }
 }
 
-void stampa_griglia(int griglia[DIMX][DIMY],int passo)
+void stampa_griglia(int griglia[DIMX][DIMY],int passo, long double S, long double S0)
 {
   printf("Griglia dopo %d passi:\n",passo);
+  printf("Entropia dopo %d passi: %Lf Kb\n", passo, S);
+  printf("Variazione dell'entropia dopo %d passi: %Lf Kb\n", passo, S-S0);
+  if(STAMPAGRIGLIE != 0)
+    {
+      for(int j=0; j<DIMY; j++)
+	{
+	  for(int i=0; i<DIMX; i++)
+	    {
+	      printf("|%5.i",griglia[i][j]);
+	    }
+	  printf("|\n");
+	}
+    }
+  printf("\n");
+}
+
+long double entropia(int griglia[DIMX][DIMY], long int N)
+{
+  long double S=0.0;
   for(int j=0; j<DIMY; j++)
     {
       for(int i=0; i<DIMX; i++)
 	{
-	  printf("|%5.i",griglia[i][j]);
+	  if(griglia[i][j]>0)
+	    {
+	      S -= (long double) griglia[i][j] * logl ( (long double) griglia[i][j] / (long double) N );
+	    }
 	}
-      printf("|\n");
     }
-  printf("\n");
+  
+  return S;
 }
 
 int main(int argc, char** argv)
@@ -132,9 +158,13 @@ int main(int argc, char** argv)
 
   int griglia [DIMX][DIMY]={0};
   
-  inizializza_griglia(griglia); //cambiare la definizione di inizializza_griglia() per modificare la distribuzione iniziale
+  const long int N = inizializza_griglia(griglia); //cambiare la definizione di inizializza_griglia() per modificare la distribuzione iniziale restituisce il numero di camminatori
 
-  stampa_griglia(griglia,0); //stampa condizione iniziale
+  const long double S0 = entropia(griglia, N);
+
+  printf("L'entropia iniziale è: %Lf Kb\n",S0);
+
+  stampa_griglia(griglia,0,entropia(griglia, N),S0); //stampa condizione iniziale
   
   int griglia_parziale [DIMX][DIMY]={0};
 
@@ -144,9 +174,9 @@ int main(int argc, char** argv)
       sovrascrivi_griglia(griglia,griglia_parziale);
       if(i%STRIDE==0)
 	{
-	  stampa_griglia(griglia,i+1);
+	  stampa_griglia(griglia,i+1,entropia(griglia, N),S0);
 	}
     }
-  stampa_griglia(griglia,SWEEP);
+  stampa_griglia(griglia,SWEEP,entropia(griglia, N),S0);
   return 0;
 }
